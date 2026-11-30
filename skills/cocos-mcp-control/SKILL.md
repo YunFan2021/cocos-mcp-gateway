@@ -10,7 +10,7 @@ description: 连接和控制当前工作区对应的 Cocos Creator 项目。处�
 1. 从当前工作目录向上寻找同时包含 `assets/`、`settings/` 和 `package.json` 的项目根。
 2. 调用 `gateway_list_editors`，用规范化后的绝对 `projectPath` 精确匹配当前项目。不要只凭工具前缀或项目名猜实例。
 3. 匹配后优先用 `gateway_get_project_tools(projectPath)` 读取该项目当前工具的原始名称、参数与 annotations，再用 `gateway_call_project_tool(projectPath, toolName, arguments)` 调用。两者为固定工具名，会话开始时没有编辑器、或后来切换项目也可使用；同项目有多个实例时显式传 `pid`。多个项目同时打开时只操作当前项目。
-4. 没有匹配实例时，读取项目 `package.json` 的 `creator.version`，调用 `editor_spawn`，显式传绝对 `projectPath` 和版本，再等待就绪。
+4. 没有匹配实例时，只读核对主进程、窗口和项目路径，按绝对路径用 `editor_wait_ready` 等待连接。空列表或超时不能证明编辑器已退出。启动、重启或关闭 Creator 均须用户明确同意当次操作。
 5. `gateway_list_editors` 只应返回 `transport=editor-bridge`、`gatewayApiVersion>=2`、`bridgeApiVersion=1` 的实例；旧项目 `/mcp` 不受支持。
 6. Cocos Creator 3.8.x 项目缺少 `extensions/cc-3-8-x-mcp` 时：若用户要求接入项目，运行 `cocos-mcp-connect <项目绝对路径>`；若当前任务未授权安装扩展，则停止并说明缺失。非 3.8.x 项目不得安装此扩展。
 

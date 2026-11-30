@@ -18,7 +18,7 @@
 
 先调用 `gateway_list_editors`，将规范化的项目真实绝对路径与 `projectPath` 精确匹配。优先用 `gateway_get_project_tools` 查询工具定义，再用 `gateway_call_project_tool` 调用原始工具名（不带前缀）。同项目多实例时两个调用均传同一个已确认的 `pid`。表中的带前缀形式仅用于当前会话已注入且确认匹配的工具。
 
-编辑器未启动时：
+已核实目标项目没有编辑器进程，且用户已明确同意本次启动时：
 
 1. 确认 Creator 版本为 3.8.x，且项目存在 `extensions/cc-3-8-x-mcp`。缺失时运行 `cocos-mcp-connect <项目绝对路径>`，该命令不会覆盖已有扩展。非 3.8.x 项目停止安装。
 2. 从 `package.json` 读取 `creator.version`。
