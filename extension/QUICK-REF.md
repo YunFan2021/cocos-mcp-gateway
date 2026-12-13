@@ -2,7 +2,7 @@
 
 > 一页搞定。复杂场景看 [`doc/cli.md`](./doc/cli.md)。
 
-## 入口（在 `forest/` 项目根执行）
+## 入口（在目标 Creator 项目根目录执行）
 
 ```bash
 node extensions/cc-3-8-x-mcp/cli/bin/cocos-mcp-cli.js <command>
@@ -30,7 +30,7 @@ node extensions/cc-3-8-x-mcp/cli/bin/cocos-mcp-cli.js <command>
 | 看 stub 节点已写入的所有 propertyOverrides | `query <prefab> --selector overrides --id 58` |
 | 比较两个 prefab 字段差异 | `diff <a> <b>` |
 
-> ⚠️ **下方「改 prefab」各表列的是 op 名，不是独立子命令**——统一通过 `batch <prefab> ops.json` 执行（单条改动也要包成 `[{"op":"...",...}]`）。直接 `cli set-sprite-frame ...` 会报「未知子命令」。CLI 真正的子命令只有 `query` / `set`（单字段快捷写入 `set <prefab> <node> <field> <value>`）/ `batch` / `anim` / `diff`。写法见下方 §写 ops.json 速记。
+下表的 op 放入 JSON 数组，使用 `batch <prefab> ops.json` 执行。单字段快捷写入用 `set <prefab> <node> <field> <value>`。例如 `set-sprite-frame` 是 op，不能作为独立子命令调用。完整入口见 [CLI 命令](doc/cli.md#4-命令完整参考)。
 
 ### 改 prefab — 节点字段
 
@@ -77,12 +77,13 @@ node extensions/cc-3-8-x-mcp/cli/bin/cocos-mcp-cli.js <command>
 | 复制节点 | `clone-node` |
 | 加组件 | `add-component` |
 | 删组件（普通节点） | `remove-component`（stub 不支持，用 `set-component-enabled` 禁用） |
+| 平替组件（普通节点） | `replace-component`（原位保留 `__id__`、组件顺序和引用；`replacementType` 可换类型，`refreshFileId=true` 模拟删旧再挂新） |
 | **新建 .ts / .json 后让 cli 当场可识别** | `ensure-meta`（path 相对项目根或绝对路径，建 v4 uuid meta）。**新建脚本必须用**——不然 add-component 会因 cli 查不到 .meta 抛错。同 batch 内放在 `add-component` 前 |
 | 给脚本 @property 挂节点引用 | `set-component-ref`（refType=`cc.Node`） |
 | 给脚本 @property 挂组件引用 | `set-component-ref`（refType=`cc.Button` 等） |
 | 给脚本 @property 挂 stub 内组件 | `set-component-ref`（refNode 是 stub，自动走 TargetOverrideInfo） |
 | 给脚本 @property 挂嵌套 prefab 内子节点组件 | `set-component-ref`（refSubNode 可用节点名 `"title"` 或普通路径数组 `["content","title"]`） |
-| 给脚本 @property 挂多层嵌套 stub 内组件 | `set-component-ref`（普通路径找不到时，refSubNode 字符串数组继续按多层 stub 链 `["A","B"]` 解析） |
+| 给脚本 @property 挂多层嵌套 stub 内组件 | `set-component-ref`（refSubNode 字符串数组可混合普通子节点与嵌套实例，按路径 `["A","B"]` 解析） |
 | 给脚本 @property **数组字段** 按索引挂载（`_items[0]`/`_items[1]`…） | `set-component-ref`（property 写 `"_items.0"` 或 `"_items[0]"`，多次调用各索引共存） |
 | 合并同节点重复组件（cli 字符串版 + 编辑器压缩版） | `dedupe-component` |
 
@@ -93,7 +94,7 @@ node extensions/cc-3-8-x-mcp/cli/bin/cocos-mcp-cli.js <command>
 | 跑 ops.json | `batch <prefab> <ops.json>` |
 | 干跑预览（不写盘） | `batch <prefab> <ops.json> --dry-run` |
 | 跨多个 prefab 跑同一组 ops | `batch <ops.json> --glob "<pattern>"`（先 `--dry-run` 确认匹配） |
-| 操作 .anim 文件 | `anim query` / `anim batch <file> <ops.json>` |
+| 操作 .anim 文件 | `anim query <file>` 返回轨道和曲线；`anim batch <file> <ops.json> --dry-run` 预览 `offset-curve` / `set-keyframe-value`，详见 [动画说明](doc/anim-schema.md) |
 | 单字段快捷写入（active / label.text / position.x\|y\|z） | `set <prefab> <nodeName> <field> <value>` |
 | 创建新 prefab（最小 root + UITransform） | `create-prefab <out> [--name X] [--width W] [--height H]` |
 | 创建 spine prefab（root + UITransform + sp.Skeleton） | `create-prefab <out> --add-spine <skel-uuid>`，批量靠 shell `for` 循环喂 .skel.meta 的 uuid |

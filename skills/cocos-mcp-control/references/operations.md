@@ -12,7 +12,7 @@
 | 查询和重导资源 | `<shortName>__asset_query_*` / `<shortName>__asset_reimport` |
 | 确认导入 / 回读资源绑定 | `asset_reimport_confirm` 核对导入状态；`scene_verify_bindings` 只读比对目标实例字段 |
 | 刷新资产并软重载当前编辑器场景 | 确有需要且目标一致、无未保存编辑时调用 `preview_refresh_and_reload`，传 `expectedAssetUuid`；随后回读实例 |
-| 验证游戏画面或交互 | 用户明确要求预览时，用 `preview_query_url` 查询地址，通过浏览器进入目标页面验证 |
+| 验证游戏画面或交互 | 项目授权允许且任务需要预览时，用 `preview_query_url` 查询地址，通过浏览器进入目标页面验证 |
 
 ## 项目识别
 

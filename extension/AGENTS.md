@@ -77,7 +77,8 @@ offline CLI 写入磁盘后，按[Prefab 直改后的核验流程](doc/prefab-di
 | 批量改 prefab | `prefab_edit` / `prefab_batch` 或 `cocos-mcp-cli batch` |
 | 改 `.anim` 结构 | `cocos-mcp-cli anim` |
 | 查 AssetDB 资源信息 | `asset_query_assets` / `asset_query_info` |
-| 重导资源 | `asset_reimport` |
+| 重导资源 | `asset_reimport`，需要确认导入时用 `asset_reimport_confirm` |
+| 回读实例引用 | `scene_verify_bindings`，核对 `expectedAssetUuid` 和所查字段 |
 | 查场景运行态节点 | `scene_query_node_tree` / `scene_query_node` |
 | 调组件方法或改运行态属性 | `scene_execute_component_method` / `scene_set_property` |
 | 拿预览 URL | `preview_query_url` |
@@ -87,7 +88,7 @@ offline CLI 写入磁盘后，按[Prefab 直改后的核验流程](doc/prefab-di
 
 ## 浏览器验证
 
-用户明确要求游戏预览时，由 Gateway 查询预览 URL，在 Playwright / Chrome 中验证真实页面。编辑器软重载只影响编辑上下文。
+按所属项目授权和当次要求决定是否预览。需要时通过 Gateway 获取地址，用项目指定的浏览器工具验证真实页面。编辑器软重载只影响编辑上下文。
 
 推荐流程：
 
@@ -97,6 +98,10 @@ browser_navigate -> <preview_url>/?tid=<unique-id>
 browser_evaluate
 browser_take_screenshot
 ```
+
+## 扩展回归
+
+在 Gateway 源码仓根按影响运行 `node --test test/router-tool-catalog.test.js`（项目工具）或 `node --test test/prefab-unpack.test.js`（嵌套 Prefab）。安装快照不含这些测试。离线结果与 Creator 导入、实例回读、游戏预览分别记录。
 
 ## 失败处理
 
