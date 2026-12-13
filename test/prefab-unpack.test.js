@@ -113,6 +113,27 @@ function fixture(t) {
   return { host, outer, other, view, layout, adornment, left, right, file: write('d', host).file };
 }
 
+for (const copy of ['runtime', 'extension']) {
+  test(copy + ' repairs legacy zero and serializes nested array references as strings', t => {
+    const f = fixture(t);
+    const edit = require('../' + copy + '/cli/src/editor/index.js').editPrefab;
+    element(f.host, f.view).references.push(null);
+    fs.writeFileSync(f.file, JSON.stringify(f.host));
+    const bindRef = (property, side) => ({
+      op: 'set-component-ref', node: 'Window', componentType: 'cc.Button', property,
+      refNode: { id: f.outer.node.__id__ }, refSubNode: [side, 'label'], refType: 'cc.Label',
+    });
+    edit(f.file, [bindRef('references[0]', 'left'), bindRef('references.1', 'right')]);
+    const data = read(f.file);
+    const rows = data[2].targetOverrides.map(p => element(data, p))
+      .filter(row => row.propertyPath[0] === 'references');
+    assert.deepEqual(rows.map(row => [row.propertyPath, element(data, row.targetInfo).localID]), [
+      [['references', '0'], ['left-instance', 'inner-label', 'leaf-label']],
+      [['references', '1'], ['right-instance', 'inner-label', 'leaf-label']],
+    ]);
+  });
+}
+
 const unpack = { op: 'unpack-nested-prefab', node: { path: 'Window/panel' } };
 
 test('新增实例的名称与位置均绑定到模板根，而非宿主生成的 fileId', t => {
@@ -128,6 +149,27 @@ test('新增实例的名称与位置均绑定到模板根，而非宿主生成�
   assert.notEqual(additions.find(row => row.__type__ === 'cc.PrefabInfo').fileId, 'panel-root');
 });
 
+test('解包继承旧数组引用，内联同一索引时移除对应覆盖并保留其他槽位', t => {
+  const f = fixture(t);
+  const template = path.join(path.dirname(f.file), 'c.prefab');
+  const panel = read(template);
+  const source = panel[1]._components[0];
+  element(panel, source).links = [null, null];
+  bind(panel, source, ['links', 0], f.left.node, ['mid-root']);
+  bind(panel, source, ['links', '1'], f.right.node, ['mid-root']);
+  fs.writeFileSync(template, JSON.stringify(panel));
+
+  bind(f.host, f.outer.node, ['links', 1], f.outer.node, ['panel-root'], ['panel-transform']);
+  fs.writeFileSync(f.file, JSON.stringify(f.host));
+  editPrefab(f.file, [unpack]);
+  const data = read(f.file);
+  const links = data[2].targetOverrides.map(p => element(data, p))
+    .filter(row => row.propertyPath[0] === 'links');
+  assert.deepEqual(links.map(row => row.propertyPath), [['links', '0']]);
+  assert.deepEqual(element(data, links[0].source).links, [null, f.outer.node]);
+  assert.deepEqual(links[0].target, element(data, f.outer.node)._children[0]);
+});
+
 test('解包跳过空路径并将兄弟实例根绑定定位到模板根', t => {
   const f = fixture(t);
   const otherInfo = element(f.host, element(f.host, f.other.node)._prefab);
@@ -135,6 +177,7 @@ test('解包跳过空路径并将兄弟实例根绑定定位到模板根', t => 
   override(f.host, f.outer.instance, ['panel-root'], [], 99);
   bind(f.host, f.view, [], f.outer.node, ['panel-root']);
   bind(f.host, f.other.node, ['linkedPanel'], f.outer.node, ['panel-root']);
+  bind(f.host, f.other.node, ['links', 0], f.outer.node, ['panel-root']);
   fs.writeFileSync(f.file, JSON.stringify(f.host));
   editPrefab(f.file, [unpack]);
   const data = read(f.file);
@@ -144,6 +187,9 @@ test('解包跳过空路径并将兄弟实例根绑定定位到模板根', t => 
   const rootLink = other.propertyOverrides.map(p => element(data, p)).find(row => row.propertyPath[0] === 'linkedPanel');
   assert.deepEqual(element(data, rootLink.targetInfo).localID, ['mid-root']);
   assert.deepEqual(rootLink.value, f.outer.node);
+  const arrayLink = other.propertyOverrides.map(p => element(data, p)).find(row => row.propertyPath[0] === 'links');
+  assert.deepEqual(arrayLink.propertyPath, ['links', '0']);
+  assert.deepEqual(arrayLink.value, f.outer.node);
   assert.equal(element(data, f.outer.node)._name, 'panel');
 });
 
@@ -187,7 +233,7 @@ test('unpack keeps mounted components and moves cross-Prefab references to the s
   const [outgoing, incoming] = bindings;
   assert.equal(bindings.length, 2);
   assert.deepEqual(incoming.target, right);
-  assert.deepEqual(incoming.propertyPath, ['references', 0]);
+  assert.deepEqual(incoming.propertyPath, ['references', '0']);
   assert.deepEqual(element(data, incoming.targetInfo).localID, ['inner-label', 'leaf-label']);
   assert.deepEqual(outgoing.source, left);
   assert.deepEqual(element(data, outgoing.sourceInfo).localID, ['inner-label', 'leaf-label']);
