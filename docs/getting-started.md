@@ -162,17 +162,21 @@ Skill 会要求 AI 先按当前工作区的绝对 `projectPath` 匹配编辑器�
 
 ## 6. 更新
 
-先重新安装最新版 Gateway：
+### 维护 Codex 安装副本
+
+维护者已获自动更新授权时，按以下流程交付。当次“只检查”不写入，“先不提交”不提交也不推送。更新安装副本不扩大 Git、发布或重启权限。
+
+1. **确认范围。** 用 `codex plugin list --marketplace happylifeok-cocos` 核对来源、安装版本和启用状态，记录现有工具授权。检查本次改动是否需要同步到安装副本，包含运行代码、Skill 及其参考文档、扩展快照和插件配置。仅改仓库维护说明且无需同步时跳过。先核对来源和差异，避免把无关本地改动装进缓存。
+2. **递增构建号。** 需要同步时自动更新 [插件清单](../.codex-plugin/plugin.json) 的 `version`，保留基础版本，使用比源码和已安装版本更新的 `+codex.YYYYMMDDHHmmss` 后缀。同一批改动只递增一次，安装重试先核对已有构建。无需为刷新缓存改动 `package.json`。运行相关回归，按当次 Git 约定处理构建号。
+3. **按来源更新。** 本地市场直接从已核对的 Gateway 源码目录安装。Git 市场须先确认目标版本已到达配置的远端分支，再执行 `codex plugin marketplace upgrade happylifeok-cocos`。两种来源都用 `codex plugin add cocos-mcp@happylifeok-cocos` 安装。只更新目标插件，保留现有授权，不手改或清空缓存。
+4. **核验与交接。** 再查插件列表，确认已安装、已启用且版本匹配。按安装命令返回的目录逐项对照清单和本次改动，复核授权与相关测试。失败时说明卡在哪一步。成功后提醒用户重启 ChatGPT，不自行重启应用或 Creator。安装成功与当前会话加载新版分开报告，重启后再核对实际加载的版本和受影响的工具或文档。
+
+### 更新全局命令与 Claude Code
+
+需要更新全局命令时执行以下命令。仅刷新 Codex 插件缓存可跳过此节。
 
 ```bash
 npm install -g git+https://github.com/HappyLifeOk/cocos-mcp-gateway.git
-```
-
-Codex 用户继续执行：
-
-```bash
-codex plugin marketplace upgrade happylifeok-cocos
-codex plugin add cocos-mcp@happylifeok-cocos
 ```
 
 Claude Code 用户继续执行：

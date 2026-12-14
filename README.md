@@ -6,6 +6,8 @@ Gateway。它是系统中唯一的 MCP Server，负责多项目发现、工具�
 
 第一次使用请先阅读：[安装与使用指南](docs/getting-started.md)。
 
+维护 Codex 插件时，请按[维护 Codex 安装副本](docs/getting-started.md#维护-codex-安装副本)核对构建号、市场来源和实际加载状态。
+
 ## 项目工具列表更新
 
 从 0.3.2 开始，编辑器操作优先走两个固定入口：
